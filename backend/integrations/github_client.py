@@ -157,3 +157,16 @@ def get_issue_context(owner: str, repo: str, issue_number: int) -> dict:
     }
 
     return issue_context
+
+def get_all_bug_issues(owner: str, repo: str) -> list[dict]:
+    endpoint = f"/repos/{owner}/{repo}/issues"
+
+    params = {
+        "state": "open",
+        "labels": "bug"
+    }
+
+    return get_paginated_results(
+        endpoint, 
+        params= params
+    )
