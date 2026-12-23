@@ -122,3 +122,4 @@ def get_changed_files(repo_path: Path) -> list[str]:
         cwd=repo_path
     )
     return sorted(set(output.split("\0")[:-1] + _get_untracked_files(repo_path)))
+
