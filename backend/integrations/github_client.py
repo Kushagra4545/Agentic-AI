@@ -84,32 +84,6 @@ def get_issue_comments(owner: str, repo: str, issue_number: int, page: int = 1, 
 
     return github_request(endpoint, params=params)
 
-def get_issue_context(owner: str, repo: str, issue_number: int) -> dict:
-
-    issue = get_issue(owner, repo, issue_number)
-
-    comments = get_issue_comments(owner, repo, issue_number)
-
-    issue_context = {
-        "repository": f"{owner}/{repo}",
-        "issue_number": issue["number"],
-        "title": issue["title"],
-        "description": issue.get("body") or "",
-        "state": issue["state"],
-        "labels": [
-            label["name"] for label in issue["labels"]
-        ],
-        "comments": [
-            {
-                "author": comment["user"]["login"],
-                "body": comment["body"]
-            }
-            for comment in comments
-        ]
-    }
-
-    return issue_context
-
 def get_paginated_results(endpoint: str, params=None, max_pages: int = 10) -> list[dict]:
     results = []
 
@@ -148,6 +122,7 @@ def get_all_issues(owner: str, repo: str, state: str = "open") -> list[dict]:
         if "pull_request" not in issue
     ]
 
+#paginated comments
 def get_all_issue_comments(owner: str, repo: str, issue_number: int) -> list[dict]:
 
     endpoint = (
@@ -157,3 +132,28 @@ def get_all_issue_comments(owner: str, repo: str, issue_number: int) -> list[dic
 
     return get_paginated_results(endpoint)
 
+def get_issue_context(owner: str, repo: str, issue_number: int) -> dict:
+
+    issue = get_issue(owner, repo, issue_number)
+
+    comments = get_all_issue_comments(owner, repo, issue_number)
+
+    issue_context = {
+        "repository": f"{owner}/{repo}",
+        "issue_number": issue["number"],
+        "title": issue["title"],
+        "description": issue.get("body") or "",
+        "state": issue["state"],
+        "labels": [
+            label["name"] for label in issue["labels"]
+        ],
+        "comments": [
+            {
+                "author": comment["user"]["login"],
+                "body": comment["body"]
+            }
+            for comment in comments
+        ]
+    }
+
+    return issue_context
