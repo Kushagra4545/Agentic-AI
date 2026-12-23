@@ -1,19 +1,23 @@
+import json
+
 from backend.integrations.github_client import (
-    get_authenticated_user,
-    get_repository
+    get_all_issues,
+    session
 )
 
 def main():
-    user = get_authenticated_user()
+    owner = input("Repository owner: ").strip()
+    repo = input("Repository Name").strip()
 
-    print("Username:", user["login"])
+    issues = get_all_issues(owner, repo)
 
-    repo = get_repository("psf", "requests")
+    print("Total Issues: ", len(issues))
 
-    print("Repository : ", repo["full_name"])
-    print("Language : ", repo["language"])
-    print("Default branch : ", repo["default_branch"])
-    print("Clone Url : ", repo["clone_url"])
+    for issue in issues:
+        print(issue["number"], issue["title"])
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        session.close()
