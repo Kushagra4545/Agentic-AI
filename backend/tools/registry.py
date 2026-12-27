@@ -27,6 +27,11 @@ from backend.agents.recovery import (
     restore_checkpoint
 )
 
+from backend.tools.code_tools import (
+    find_symbol,
+    get_function_source
+)
+
 def create_tool_schema(name, description, properties):
 
     return {
@@ -128,6 +133,32 @@ REPAIR_TOOLS.append(
         }
     )
 )
+
+REPAIR_TOOLS.extend([
+
+    create_tool_schema(
+        name="find_symbol",
+        description=(
+            "Find Python functions and classes "
+            "using AST-based symbol search."
+        ),
+        properties={
+            "query": {"type": "string"}
+        }
+    ),
+
+    create_tool_schema(
+        name="get_function_source",
+        description=(
+            "Retrieve a specific Python function "
+            "using its name and file path."
+        ),
+        properties={
+            "file_path": {"type": "string"},
+            "function_name": {"type": "string"}
+        }
+    )
+])
 
 def execute_tool(name: str, arguments: str, repo_path):
 
@@ -387,12 +418,48 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
                 "message": f"Restored {target} checkpoint",
                 "instruction": "Previous test results are invalidated"
             }
+
+        elif name == "find_symbol":
+
+            if set(args) != {"query"}:
+                raise ValueError("Invalid arguments")
+
+            if not isinstance(args["query"], str):
+                raise ValueError("Query must be string")
+
+            return {
+                "success": True,
+                "result": find_symbol(
+                    state.repo_path,
+                    args["query"]
+                )
+            }
+
+        elif name == "get_function_source":
+
+            if set(args) != {
+                "file_path",
+                "function_name"
+            }:
+                raise ValueError("Invalid arguments")
+
+            if not all(isinstance(v, str) for v in args.values()):
+                raise ValueError("Arguments must be strings")
+
+            return {
+                "success": True,
+                "result": get_function_source(
+                    state.repo_path,
+                    args["file_path"],
+                    args["function_name"]
+                )
+            }
         
         else:
 
             raise ValueError("Unknown tool")
 
-    except (ValueError, OSError, RuntimeError) as error:
+    except (ValueError, OSError, RuntimeError, SyntaxError) as error:
 
         return {
             "success": False,
