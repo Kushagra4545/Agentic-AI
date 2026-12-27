@@ -1,0 +1,51 @@
+from dataclasses import dataclass, field
+from pathlib import Path
+
+@dataclass
+class Checkpoint:
+
+    files: dict[str, str]
+    diff: str
+
+@dataclass
+class AgentState:
+
+    issue_context: dict
+    repo_path: Path
+    editable_files: set[str]
+
+    messages: list[dict] = field(default_factory=list)
+
+    baseline_result: dict | None = None
+    latest_test_result: dict | None = None
+    tested_diff: str | None = None
+
+    modified_files: list[str] = field(default_factory=list)
+
+    steps: int = 0
+    edit_attempts: int = 0
+    test_runs: int = 0
+
+    status: str = "initialized"
+
+    failed_attempts: dict[str, str] = field(
+            default_factory=dict
+        )
+    
+    baseline_checkpoint: Checkpoint | None = None
+
+    last_tested_checkpoint: Checkpoint | None = None
+
+    rollback_count: int = 0
+
+    def invalidate_tests(self):
+
+        self.latest_test_result = None
+        self.tested_diff = None
+
+    def __init__(self, issue_context, repo_path):
+        self.issue_context = issue_context
+        self.repo_path = repo_path
+        self.messages = []
+        self.steps = 0
+
