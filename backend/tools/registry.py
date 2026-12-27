@@ -21,7 +21,10 @@ from backend.integrations.git_client import (
 )
 
 from backend.agents.recovery import (
-    get_diff_fingerprint
+    get_diff_fingerprint,
+    summarize_test_result,
+    create_checkpoint,
+    restore_checkpoint
 )
 
 def create_tool_schema(name, description, properties):
@@ -108,6 +111,23 @@ REPAIR_TOOLS = TOOLS + [
         properties = {}
     )
 ]
+
+REPAIR_TOOLS.append(
+
+    create_tool_schema(
+        name="rollback",
+        description=(
+            "Restore the original baseline or "
+            "the most recently tested code version."
+        ),
+        properties={
+            "target": {
+                "type": "string",
+                "enum": ["baseline", "last_tested"]
+            }
+        }
+    )
+)
 
 def execute_tool(name: str, arguments: str, repo_path):
 
@@ -276,30 +296,49 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             if args:
                 raise ValueError("Unexpected arguments")
 
+            diff_before = get_verified_diff(state)
+
+            fingerprint = get_diff_fingerprint(diff_before)
+
+            if fingerprint in state.failed_attempts:
+
+                return {
+                    "success": False,
+                    "reason": "duplicate_failed_attempt",
+                    "previous_results": state.failed_attempts[fingerprint],
+                    "instruction": "Try a different solutions."
+                }
+
             if state.test_runs >= 5:
                 raise ValueError("Test execution limit reached")
 
             state.invalidate_tests()
 
-            before = get_verified_diff(state)
-
             state.test_runs += 1
 
             result = run_tests(state.repo_path)
 
-            after = get_verified_diff(state)
+            diff_after = get_verified_diff(state)
 
-            if before != after:
+            if diff_before != diff_after:
                 raise ValueError("Repository changed during testing")
+
+            summary = summarize_test_result(result)
 
             state.latest_test_result = result
 
+            if result["status"] in {"passed", "failed"}:
+                state.last_tested_checkpoint = create_checkpoint(state, diff_after)
+
             if result["status"] == "passed":
-                state.tested_diff = after
+                state.tested_diff = diff_after
+
+            elif result["status"] == "failed":
+                state.failed_attempts[fingerprint] = summary
 
             return {
                 "success": True,
-                "result": result
+                "test_result": summary
             }
 
         elif name == "get_git_diff":
@@ -312,6 +351,43 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
                 "result": get_verified_diff(state)
             }
 
+        elif name == "rollback":
+
+            if set(args) != {"target"}:
+                raise ValueError("Invalid rollback arguments")
+
+            if state.rollback_count >= 3:
+                raise ValueError("Rollback limit reached")
+
+            target = args["target"]
+
+            if target == "baseline":
+                checkpoint = state.baseline_checkpoint
+
+            elif target == "last_tested":
+                checkpoint = state.last_tested_checkpoint
+
+            else:
+                raise ValueError("Unknown checkpoint")
+
+            if checkpoint is None:
+                raise ValueError("Checkpoint is not available !!")
+
+            get_verified_diff(state)
+
+            restore_checkpoint(state, checkpoint)
+
+            restored_diff = get_verified_diff(state)
+
+            if restored_diff != checkpoint.diff:
+                raise ValueError("Checkpoint restoration could not be verified")
+
+            return {
+                "success": True,
+                "message": f"Restored {target} checkpoint",
+                "instruction": "Previous test results are invalidated"
+            }
+        
         else:
 
             raise ValueError("Unknown tool")
