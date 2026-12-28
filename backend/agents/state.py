@@ -71,6 +71,10 @@ class AgentState:
 
     published_commit: str | None = None
 
+    pull_request_url: str | None = None
+
+    pull_request_number: int | None = None
+
     def invalidate_tests(self):
 
         self.latest_test_result = None

@@ -15,6 +15,12 @@ from backend.storage.state_store import save_state
 
 from backend.utils.logger import log_event
 
+from backend.integrations.github_client import (
+    create_pull_request
+)
+
+from backend.storage.state_store import get_state_diff
+
 def verify_approval(state: AgentState):
 
     if (
@@ -138,3 +144,115 @@ def publish_approved_changes(state: AgentState):
 
     return state
 
+def generate_pr_body(state: AgentState) -> str:
+
+    issue_number = state.approved_target["issue_number"]
+
+    files = "\n".join(
+        f"- {file}"
+        for file in state.modified_files
+    )
+
+    return f"""
+## Summary
+
+Automated fix for GitHub issue #{issue_number}.
+
+## Modified Files
+
+{files}
+
+## Test Results
+
+- Baseline: {state.baseline_result["status"]}
+- Final: {state.latest_test_result["status"]}
+
+## Human Review
+
+Approved before publishing.
+
+Closes #{issue_number}
+"""
+
+
+def open_pull_request(state: AgentState) -> dict:
+
+    if state.status != "pushed":
+        raise ValueError("Branch must be pushed first")
+
+    if state.approval_status != "approved":
+        raise PermissionError("Human approval required")
+
+    if not state.published_commit or not state.approved_target:
+        raise ValueError("Publishing information is missing")
+
+    get_state_diff(state)
+
+    target = state.approved_target
+
+    remote_url = (
+        f"https://github.com/"
+        f"{target['owner']}/{target['repo']}.git"
+    )
+
+    # Verify the remote repair branch.
+
+    remote_head = run_git_command(
+        [
+            "ls-remote",
+            "--heads",
+            remote_url,
+            f"refs/heads/{target['head']}"
+        ],
+        cwd=state.repo_path
+    ).strip()
+
+    if (
+        not remote_head
+        or remote_head.split()[0] != state.published_commit
+    ):
+        raise ValueError("Remote repair branch has changed")
+
+    # Verify the base branch has not changed.
+
+    remote_base = run_git_command(
+        [
+            "ls-remote",
+            "--heads",
+            remote_url,
+            f"refs/heads/{target['base']}"
+        ],
+        cwd=state.repo_path
+    ).strip()
+
+    if (
+        not remote_base
+        or remote_base.split()[0] != state.approved_commit
+    ):
+        raise ValueError("Remote base branch has changed")
+
+    # Create the pull request.
+
+    pull_request = create_pull_request(
+        owner=target["owner"],
+        repo=target["repo"],
+        title=f"Fix issue #{target['issue_number']}",
+        body=generate_pr_body(state),
+        head=target["head"],
+        base=target["base"]
+    )
+
+    state.pull_request_url = pull_request["html_url"]
+
+    state.pull_request_number = pull_request["number"]
+
+    state.status = "pr_created"
+
+    save_state(state)
+
+    log_event(
+        state,
+        "pull_request_created"
+    )
+
+    return pull_request

@@ -170,3 +170,41 @@ def get_all_bug_issues(owner: str, repo: str) -> list[dict]:
         endpoint, 
         params= params
     )
+
+def create_pull_request(
+    owner: str,
+    repo: str,
+    title: str,
+    body: str,
+    head: str,
+    base: str
+) -> dict:
+
+    url = (
+        f"{GITHUB_API_URL.rstrip('/')}"
+        f"/repos/{owner}/{repo}/pulls"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json"
+    }
+
+    payload = {
+        "title": title,
+        "body": body,
+        "head": head,
+        "base": base
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=payload,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
