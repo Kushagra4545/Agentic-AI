@@ -376,4 +376,29 @@ def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[st
     )
 
 
+def resume_repair_agent(
+    run_id: str,
+    max_steps: int = 12
+):
+
+    state = load_state(run_id)
+
+    if state.status != "running":
+
+        raise ValueError(
+            f"Cannot resume run with status: {state.status}"
+        )
+
+    print("Resuming run:", state.run_id)
+    print("Completed steps:", state.steps)
+
+    log_event(state, "agent_resumed")
+
+    return execute_agent_loop(
+        state,
+        max_steps
+    )
+
+
+
     
