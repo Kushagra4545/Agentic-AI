@@ -35,6 +35,8 @@ from backend.storage.state_store import (
 
 from backend.utils.logger import log_event
 
+from backend.tools.file_selector import select_editable_files
+
 REPAIR_SYSTEM_PROMPT = """
 You are an autonomous software engineering agent.
 
@@ -286,12 +288,17 @@ def execute_agent_loop(
     return state
 
 
-def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[str], max_steps: int = 12):
+def run_repair_agent(
+    issue_context: dict,
+    repo_path: Path,
+    editable_files: set[str] | None = None,
+    max_steps: int = 12
+):
 
     state = AgentState(
         issue_context=issue_context,
         repo_path=repo_path,
-        editable_file = set(editable_file)
+        editable_files=set(editable_files or [])
     )
 
     status = run_git_command(
@@ -329,6 +336,32 @@ def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[st
 
     if baseline_diff.strip():
         raise ValueError("Repository changed during baseline testing")
+
+    if editable_files is None:
+
+        state.editable_files = select_editable_files(
+            repo_path,
+            issue_context,
+            state.baseline_result
+        )
+
+    if not state.editable_files:
+
+        state.status = "no_editable_files"
+
+        save_state(state)
+
+        return state
+
+    print("Selected editable files: ")
+
+    print(state.editable_files)
+
+    log_event(
+        state,
+        "editable_files_selected",
+        files=sorted(state.editable_files)
+    )
 
     state.baseline_checkpoint = create_checkpoint(
         state, baseline_diff
