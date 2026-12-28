@@ -61,6 +61,14 @@ class AgentState:
         }
     )
 
+    approval_status: str = "pending"
+
+    approved_diff: str | None = None
+
+    approved_commit: str | None = None
+
+    approved_target: dict | None = None
+
     def invalidate_tests(self):
 
         self.latest_test_result = None
