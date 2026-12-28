@@ -34,7 +34,7 @@ class SymbolVisitor(ast.NodeVisitor):
             "end_line": node.end_lineno
         })
 
-        self.scpoe.append(node.name)
+        self.scope.append(node.name)
 
         self.generic_visit(node)
 

@@ -129,7 +129,7 @@ def stage_files(repo_path: Path, files: list[str]):
         raise ValueError("No files to stage")
 
     run_git_command(
-        ["--literal-pathspace", "add", "--", *files],
+        ["--literal-pathspecs", "add", "--", *files],
         cwd = repo_path
     )
 

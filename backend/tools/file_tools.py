@@ -128,7 +128,7 @@ def write_file(repo_path: Path, file_path: str, content: str) -> None:
         raise ValueError("Content is too Large !!!")
 
     path.parent.mkdir(
-        parent = True,
+        parents = True,
         exist_ok= True
     )
 

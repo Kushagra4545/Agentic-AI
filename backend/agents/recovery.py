@@ -10,7 +10,7 @@ from backend.tools.file_tools import (
 
 def get_diff_fingerprint(diff: str) -> str:
     return hashlib.sha256(
-        diff.endcode("utf-8")
+        diff.encode("utf-8")
     ).hexdigest()
 
 def summarize_test_result(result: dict) -> dict:
@@ -28,7 +28,7 @@ def summarize_test_result(result: dict) -> dict:
         stripped = line.strip()
 
         if(
-            stripped.startswith("FAILED", "ERROR", "E")
+            stripped.startswith(("FAILED", "ERROR", "E"))
             or "Error" in stripped
             or "Exception" in stripped
         ):

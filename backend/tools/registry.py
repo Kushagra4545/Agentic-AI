@@ -72,7 +72,7 @@ TOOLS = [
         properties={
             "file_path": {
                 "type": "string",
-                "description": "Repository-realtive file path"
+                "description": "Repository-relative file path"
             },
             "start_line": {
                 "type" : "integer",
@@ -283,11 +283,11 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             required = (
                 {"file_path", "old_text", "new_text"}
                 if name == "replace_text"
-                else {"files_path", "content"}
+                else {"file_path", "content"}
             )
 
             if set(args) != required:
-                raise ValueError("Invalid argumenmts")
+                raise ValueError("Invalid arguments")
 
             if not all(isinstance(v, str) for v in args.values()):
                 raise ValueError("Arguments must be in strings")
