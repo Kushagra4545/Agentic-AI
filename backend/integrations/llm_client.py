@@ -6,14 +6,20 @@ from backend.config import (
     LLM_MODEL
 )
 
-def chat_completion(messages: list, tools = None) -> dict:
+from time import perf_counter
 
-    if not GROQ_API_KEY: 
-        raise ValueError("Invalid API KEY")
+def chat_completion(
+    messages: list,
+    tools=None,
+    metrics: dict | None = None
+) -> dict:
+
+    if not GROQ_API_KEY:
+        raise ValueError("GROQ_API_KEY is missing")
 
     headers = {
         "Authorization": f"Bearer {GROQ_API_KEY}",
-        "Content-type": "application/json"
+        "Content-Type": "application/json"
     }
 
     payload = {
@@ -22,8 +28,11 @@ def chat_completion(messages: list, tools = None) -> dict:
     }
 
     if tools:
+
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
+
+    start_time = perf_counter()
 
     response = requests.post(
         LLM_API_URL,
@@ -34,5 +43,34 @@ def chat_completion(messages: list, tools = None) -> dict:
 
     response.raise_for_status()
 
-    return response.json()["choices"][0]["messages"]
+    data = response.json()
+
+    elapsed = perf_counter() - start_time
+
+    if metrics is not None:
+
+        metrics["llm_calls"] += 1
+        metrics["llm_seconds"] += elapsed
+
+        usage = data.get("usage")
+
+        if usage:
+
+            metrics["prompt_tokens"] += usage.get(
+                "prompt_tokens", 0
+            )
+
+            metrics["completion_tokens"] += usage.get(
+                "completion_tokens", 0
+            )
+
+            metrics["total_tokens"] += usage.get(
+                "total_tokens", 0
+            )
+
+        else:
+
+            metrics["usage_missing"] += 1
+
+    return data["choices"][0]["message"]
 

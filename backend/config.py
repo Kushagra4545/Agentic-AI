@@ -19,3 +19,10 @@ LLM_API_URL = os.getenv(
     "https://api.groq.com/openai/v1/chat/completions"
 )
 
+RUNS_DIR = WORKSPACE_DIR.parent / "runs"
+
+RUNS_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
+

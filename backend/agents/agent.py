@@ -24,6 +24,17 @@ from backend.agents.recovery import (
     summarize_test_result
 )
 
+from backend.agents.planner import generate_repair_plan
+
+from time import perf_counter
+
+from backend.storage.state_store import (
+    save_state,
+    load_state
+)
+
+from backend.utils.logger import log_event
+
 REPAIR_SYSTEM_PROMPT = """
 You are an autonomous software engineering agent.
 
@@ -63,6 +74,21 @@ Debugging and recovery rules:
 - Do not suppress exceptions or bypass test assertions
   merely to obtain passing results.
 - Prefer the smallest logically correct modification.
+
+Use the preliminary repair plan as guidance.
+
+The plan may contain incorrect hypotheses.
+Verify it against actual repository contents.
+
+Prefer find_symbol when searching for Python
+function or class definitions.
+
+Use get_function_source to inspect relevant functions.
+
+Use search_code for references, comments,
+usage locations and non-Python files.
+
+Revise the plan when new evidence contradicts it.
 """
 
 SYSTEM_PROMPT = """
@@ -171,6 +197,95 @@ def is_ready_for_review(state: AgentState) -> bool:
 
     return True
 
+
+def execute_agent_loop(
+    state: AgentState,
+    max_steps: int = 12
+):
+
+    for step in range(state.steps, max_steps):
+
+        state.steps = step + 1
+
+        print(f"\nAgent step: {state.steps}")
+
+        response = chat_completion(
+            messages=state.messages,
+            tools=REPAIR_TOOLS
+        )
+
+        tool_calls = response.get("tool_calls") or []
+
+        if state.total_tool_calls + len(tool_calls) > 24:
+
+            state.status = "tool_limit_reached"
+            break
+
+        state.messages.append(response)
+
+        if not tool_calls:
+
+            if is_ready_for_review(state):
+
+                state.status = "ready_for_review"
+                break
+
+            state.messages.append({
+                "role": "user",
+                "content": (
+                    "Backend verification has not passed. "
+                    "Inspect the current changes and test results. "
+                    "Continue investigating within the allowed limits."
+                )
+            })
+
+            save_state(state)
+
+            continue
+
+        for tool_call in tool_calls:
+
+            state.total_tool_calls += 1
+
+            function = tool_call["function"]
+
+            name = function["name"]
+            arguments = function["arguments"]
+
+            print(f"Executing: {name}")
+
+            result = execute_repair_tools(
+                name,
+                arguments,
+                state
+            )
+
+            content = json.dumps(result)
+
+            if len(content) > 12000:
+
+                content = json.dumps({
+                    "truncated": True,
+                    "preview": content[:12000]
+                })
+
+            state.messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call["id"],
+                "content": content
+            })
+
+        save_state(state)
+
+    else:
+
+        state.status = "max_steps_reached"
+
+    save_state(state)
+
+    return state
+
+
 def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[str], max_steps: int = 12):
 
     state = AgentState(
@@ -190,12 +305,23 @@ def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[st
     if not state.editable_files.issubset(set(list_files(repo_path))):
         raise ValueError("Invalid editable files")
 
+    state.base_commit = run_git_command(
+        ["rev-parse", "HEAD"],
+        cwd=repo_path
+    ).strip()
+
+    print("Run ID:", state.run_id)
+
+    log_event(state, "agent_started")
+
     print("Running baseline tests ....")
 
     state.baseline_result = run_tests(repo_path)
 
     if state.baseline_result["status"] != "failed":
         state.status = "baseline_not_failed"
+
+        save_state(state)
 
         return state
 
@@ -216,99 +342,38 @@ def run_repair_agent(issue_context: dict, repo_path: Path, editable_file: set[st
         summarize_test_result(state.baseline_result)
     )
 
+    print("Generating repair plan...")
+
+    state.repair_plan = generate_repair_plan(state)
+
+    print(state.repair_plan)
 
     state.messages = [
-        {
-            "role": "system",
-            "content": REPAIR_SYSTEM_PROMPT
-        },
-        {
-            "role": "user",
-            "content": json.dump({
+    {
+        "role": "system",
+        "content": REPAIR_SYSTEM_PROMPT
+    },
+    {
+        "role": "user",
+        "content": json.dumps({
                 "issue": issue_context,
                 "editable_files": sorted(state.editable_files),
-                "baseline_result": state.baseline_result
+                "baseline_result": summarize_test_result(
+                    state.baseline_result
+                ),
+                "repair_plan": state.repair_plan
             })
         }
     ]
 
     state.status = "running"
 
-    total_tool_calls = 0
+    save_state(state)
 
-    for step in range(max_steps):
-
-        state.steps = step + 1
-
-        print(f"\nAgent step: {state.steps}")
-
-        response = chat_completion(
-            messages=state.messages,
-            tools= REPAIR_TOOLS
-        )
-
-        state.messages.append(response)
-
-        tool_calls = response.get("tool_calls") or []
-
-        if not tool_calls:
-            if is_ready_for_review(state):
-
-                state.status = "ready_for_review"
-
-                return state
-
-            state.messages.append({
-                "role": "user",
-                "content": (
-                    "Backend verification has not passed. "
-                    "Inspect the current changes and test results. "
-                    "Continue investigating within the allowed limits."
-                )
-            })
-
-            continue
-
-        if total_tool_calls + len(tool_calls) > 24:
-            state.status = "tool_limit_reached"
-
-            return state
-
-        for tool_call in tool_calls:
-
-            total_tool_calls += 1
-
-            function = tool_call["function"]
-
-            name = function["name"]
-            arguments = function["arguments"]
-
-
-            print(f"Executing: {name}")
-
-            result = execute_repair_tools(
-                name, 
-                arguments,
-                state
-            )
-
-            content = json.dumps(result)
-
-            if len(content) > 12000:
-                content = json.dump({
-                    "truncated": True,
-                    "preview": content[:12000]
-                })
-
-            state.messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call["id"],
-                "content": content
-            })
-
-    state.status = "max_steps_reached"
-
-    return state
+    return execute_agent_loop(
+        state,
+        max_steps
+    )
 
 
     
