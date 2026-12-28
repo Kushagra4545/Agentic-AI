@@ -75,6 +75,8 @@ class AgentState:
 
     pull_request_number: int | None = None
 
+    test_image: str | None = None
+
     def invalidate_tests(self):
 
         self.latest_test_result = None

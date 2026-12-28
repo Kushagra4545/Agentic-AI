@@ -6,7 +6,13 @@ from uuid import uuid4
 
 from backend.config import WORKSPACE_DIR
 
-def execute_tests(repo_path: Path, timeout: int = 120) -> dict:
+from backend.config import BASE_TEST_IMAGE
+
+def execute_tests(
+    repo_path: Path,
+    timeout: int = 120,
+    image: str = BASE_TEST_IMAGE
+) -> dict:
 
     repo_path = repo_path.resolve()
 
@@ -35,7 +41,7 @@ def execute_tests(repo_path: Path, timeout: int = 120) -> dict:
         "--mount",
         f"type=bind,source={repo_path},target=/app,readonly",
         "-w", "/app",
-        "issuepilot-python-test",
+        image,
         "python", "-m", "pytest",
         "-v", "-p", "no:cacheprovider"
     ]

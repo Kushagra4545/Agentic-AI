@@ -37,6 +37,8 @@ from backend.utils.logger import log_event
 
 from backend.tools.file_selector import select_editable_files
 
+from backend.sandbox.dependencies import prepare_test_image
+
 REPAIR_SYSTEM_PROMPT = """
 You are an autonomous software engineering agent.
 
@@ -213,7 +215,8 @@ def execute_agent_loop(
 
         response = chat_completion(
             messages=state.messages,
-            tools=REPAIR_TOOLS
+            tools=REPAIR_TOOLS,
+            metrics=state.metrics
         )
 
         tool_calls = response.get("tool_calls") or []
@@ -321,9 +324,23 @@ def run_repair_agent(
 
     log_event(state, "agent_started")
 
+    print("Preparing test environment...")
+
+    state.test_image = prepare_test_image(repo_path)
+
+    print("Test image:", state.test_image)
+
+    log_event(
+        state,
+        "test_environment_prepared"
+    )
+
     print("Running baseline tests ....")
 
-    state.baseline_result = run_tests(repo_path)
+    state.baseline_result = run_tests(
+        repo_path,
+        image=state.test_image
+    )
 
     if state.baseline_result["status"] != "failed":
         state.status = "baseline_not_failed"
@@ -371,7 +388,7 @@ def run_repair_agent(
 
     baseline_fingerprint = get_diff_fingerprint(baseline_diff)
 
-    state.failed_attempts(baseline_fingerprint) = (
+    state.failed_attempts[baseline_fingerprint] = (
         summarize_test_result(state.baseline_result)
     )
 

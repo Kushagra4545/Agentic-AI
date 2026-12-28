@@ -343,11 +343,17 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             if state.test_runs >= 5:
                 raise ValueError("Test execution limit reached")
 
+            if not state.test_image:
+                raise ValueError("Test environment  is not prepared")
+
             state.invalidate_tests()
 
             state.test_runs += 1
 
-            result = run_tests(state.repo_path)
+            result = run_tests(
+                state.repo_path,
+                image = state.test_image
+            )
 
             diff_after = get_verified_diff(state)
 

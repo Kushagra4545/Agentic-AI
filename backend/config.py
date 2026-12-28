@@ -26,3 +26,4 @@ RUNS_DIR.mkdir(
     exist_ok=True
 )
 
+BASE_TEST_IMAGE = "issuepilot-python-test"

@@ -1,24 +1,36 @@
 from pathlib import Path
 
+from backend.config import BASE_TEST_IMAGE
+
 from backend.sandbox.executor import execute_tests
 
-def run_tests(repo_path: Path) -> dict:
 
-    result = execute_tests(repo_path)
+def run_tests(
+    repo_path: Path,
+    image: str = BASE_TEST_IMAGE
+) -> dict:
+
+    result = execute_tests(
+        repo_path,
+        image=image
+    )
 
     if result["timed_out"]:
-        result["status"] = "timeout"
+        status = "timeout"
 
     elif result["exit_code"] == 0:
-        result["status"] = "passed"
+        status = "passed"
 
     elif result["exit_code"] == 1:
-        result["status"] = "failed"
+        status = "failed"
 
     elif result["exit_code"] == 5:
-        result["status"] = "no_tests"
+        status = "no_tests"
 
     else:
-        result["status"] = "execution_error"
+        status = "execution_error"
 
-    return result
+    return {
+        **result,
+        "status": status
+    }
