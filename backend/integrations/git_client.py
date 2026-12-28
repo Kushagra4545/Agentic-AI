@@ -123,3 +123,37 @@ def get_changed_files(repo_path: Path) -> list[str]:
     )
     return sorted(set(output.split("\0")[:-1] + _get_untracked_files(repo_path)))
 
+def stage_files(repo_path: Path, files: list[str]):
+
+    if not files:
+        raise ValueError("No files to stage")
+
+    run_git_command(
+        ["--literal-pathspace", "add", "--", *files],
+        cwd = repo_path
+    )
+
+def commit_changes(repo_path: Path, message: str) -> str:
+
+    run_git_command(
+        ["commit", "-m", message],
+        cwd = repo_path
+    )
+
+    return run_git_command(
+        ["rev-parse", "HEAD"],
+        cwd = repo_path
+    ).strip()
+
+def push_branch(repo_path: Path, remote_url: str, branch_name: str, commit_hash: str):
+
+    run_git_command(
+        [
+            "push",
+            remote_url,
+            f"{commit_hash}:refs/heads/{branch_name}"
+        ],
+        cwd = repo_path
+    )
+
+

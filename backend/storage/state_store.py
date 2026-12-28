@@ -44,7 +44,7 @@ def save_state(state: AgentState):
     if current_commit != state.base_commit:
         raise ValueError("Base commit has changed")
 
-    working_diff = get_verified_diff(state)
+    working_diff = get_state_diff(state)
 
     data = asdict(state)
 
@@ -122,10 +122,52 @@ def load_state(run_id: str) -> AgentState:
     if current_commit != state.base_commit:
         raise ValueError("Repository base commit has changed")
 
-    if get_verified_diff(state) != payload["working_diff"]:
+    if get_state_diff(state) != payload["working_diff"]:
+
         raise ValueError(
-            "Repository differs from the saved execution state"
+            "Repository differs from saved execution state"
         )
 
     return state
 
+def get_state_diff(state: AgentState) -> str:
+
+    current_commit = run_git_command(
+        ["rev-parse", "HEAD"],
+        cwd = state.repo_path
+    ).strip()
+
+    if state.published_commit is None:
+
+        if current_commit != state.base_commit:
+            raise ValueError("Base Commit has changes")
+
+        return get_verified_diff(state)
+
+    if current_commit != state.published_commit:
+        raise ValueError("Published commmit has changed !!")
+
+    status = run_git_command(
+        ["status", "--porcelain", "--untracked-files=all"],
+        cwd = state.repo_path
+    )
+
+    if status.strip():
+        raise ValueError("unexpected wroking directory changes ")
+
+    diff = run_git_command(
+        [
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            state.base_commit,
+            state.published_commit,
+            "--"
+        ],
+        cwd = state.repo_path
+    )
+
+    if diff != state.approved_diff:
+        raise ValueError("Committed changes differ from approval")
+
+    return diff

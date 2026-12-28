@@ -69,6 +69,8 @@ class AgentState:
 
     approved_target: dict | None = None
 
+    published_commit: str | None = None
+
     def invalidate_tests(self):
 
         self.latest_test_result = None
