@@ -30,10 +30,22 @@ export default function IssueDetails({ url, close }) {
   }
   return (
     <>
-      <button className="secondary mb-6" onClick={close}>
-        <ArrowLeft />
-        All issues
-      </button>
+      <div className="flex items-center justify-between mb-6">
+        <button className="secondary" onClick={close}>
+          <ArrowLeft />
+          All issues
+        </button>
+        {data && (
+          <a
+            className="flex items-center gap-1.5 text-muted hover:underline"
+            href={`https://github.com/${data.repository}/issues/${data.issue_number}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View on GitHub <ExternalLink size={15} />
+          </a>
+        )}
+      </div>
       {!data ? (
         <p>{error || "Loading issue…"}</p>
       ) : (
@@ -51,14 +63,14 @@ export default function IssueDetails({ url, close }) {
               for automatic selection.
             </p>
             <textarea
-              className="w-full panel p-3"
+              className="w-full h-24 p-3 font-mono text-sm"
               aria-label="Editable files"
               placeholder="src/example.py"
               value={paths}
               onChange={(e) => setPaths(e.target.value)}
             />
           </details>
-          <div className="flex gap-3 flex-wrap">
+          <div className="flex gap-2 flex-wrap max-sm:[&>button]:grow">
             <button
               className="primary"
               disabled={busy}
@@ -75,20 +87,11 @@ export default function IssueDetails({ url, close }) {
               <Search />
               Analyze only
             </button>
-            <a
-              className="secondary"
-              href={`https://github.com/${data.repository}/issues/${data.issue_number}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub <ExternalLink />
-            </a>
           </div>
           {problem && <p role="alert">{problem}</p>}
-          <p className="my-5">
-            Both modes send issue details and relevant code to the configured
-            model. Only repair can edit a local clone and run tests. Publishing
-            requires approval.
+          <p className="my-5 text-[13px] max-w-prose">
+            Both actions share issue details and relevant code with the model.
+            Repair edits a local clone and runs tests. Publishing requires approval.
           </p>
           <section className="panel">
             <Discussion issue={data} />

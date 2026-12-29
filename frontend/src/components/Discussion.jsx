@@ -8,7 +8,7 @@ export default function Discussion({ issue }) {
         </p>
       </div>
       {issue.comments.map((comment, i) => (
-        <div key={i} className="p-6 border-t border-slate-200">
+        <div key={i} className="p-6 border-t border-line">
           <strong>@{comment.author}</strong>
           <p className="whitespace-pre-wrap mt-2">{comment.body}</p>
         </div>

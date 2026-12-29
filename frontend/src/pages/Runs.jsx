@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, RefreshCw, Activity } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import RunStatus from "../components/RunStatus";
 import useResource from "../hooks/useResource";
 
@@ -17,11 +17,10 @@ export default function Runs({ title, statuses }) {
           Refresh
         </button>
       </div>
-      <section className="panel mt-6">
+      <section className="list mt-6">
         {runs?.map((run) => (
           <Link className="row" key={run.id} to={"/runs/" + run.id}>
-            <Activity className="text-blue-600" size={19} />
-            <div className="grow">
+            <div className="grow min-w-0">
               <strong>{run.title || run.repository}</strong>
               <p>
                 {run.repository} #{run.number} ·{" "}
@@ -29,7 +28,6 @@ export default function Runs({ title, statuses }) {
               </p>
             </div>
             <RunStatus run={run} />
-            <ChevronRight size={17} />
           </Link>
         ))}
         {!runs?.length && (
@@ -38,7 +36,7 @@ export default function Runs({ title, statuses }) {
               {error ||
                 (data ? "No " + title.toLowerCase() + " yet" : "Loading…")}
             </h3>
-            <Link to="/issues" className="primary mt-6">
+            <Link to="/issues" className="secondary mt-4">
               Browse issues
             </Link>
           </div>

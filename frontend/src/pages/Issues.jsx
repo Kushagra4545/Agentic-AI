@@ -4,9 +4,8 @@ import {
   MessageSquare,
   CircleDot,
   RefreshCw,
-  GitBranch,
-  ChevronRight,
-  BookOpen,
+  CircleCheck,
+  Github,
 } from "lucide-react";
 import Flight from "../components/Flight";
 import IssueDetails from "./IssueDetails";
@@ -50,31 +49,13 @@ export default function Issues() {
     return `#${number} ${title} ${author}`.toLowerCase().includes(query);
   });
   return (
-    <>
-      <h1>Issues</h1>
-      <p>Choose a GitHub issue to investigate or repair.</p>
-      {!repo && (
-        <section className="welcome sky mt-7">
-          <Flight />
-          <div className="relative">
-            <GitBranch size={27} />
-            <h2>Connect your repository</h2>
-            <p>
-              Enter a GitHub repository below to bring its issues into your
-              workspace.
-            </p>
-          </div>
-        </section>
-      )}
-      <form
-        onSubmit={connect}
-        className="flex items-center gap-2 my-6 flex-wrap"
-      >
-        <div className="relative grow">
-          <BookOpen
-            size={17}
-            className="absolute left-3 top-3 text-slate-500"
-          />
+    <div className={repo ? "" : "empty-issues"}>
+      {!repo && <Flight />}
+      <h1>{repo ? "Issues" : "Open a repository"}</h1>
+      {!repo && <p>Enter a GitHub repository to browse its issues.</p>}
+      <form onSubmit={connect} className="flex gap-2 mt-6 mb-5 flex-wrap">
+        <div className="relative grow basis-56">
+          <Github size={17} className="absolute left-3 top-3 text-muted" />
           <input
             aria-label="GitHub repository"
             name="repo"
@@ -84,14 +65,13 @@ export default function Issues() {
             className="pl-10 w-full"
           />
         </div>
-        <button className="primary">
-          {repo ? "Load issues" : "Connect"}
-          <ArrowRight />
+        <button className="primary max-sm:grow">
+          Load issues <ArrowRight />
         </button>
         {repo && (
           <button
             type="button"
-            className="secondary"
+            className="secondary px-3"
             aria-label="Refresh issues"
             onClick={refresh}
           >
@@ -105,8 +85,8 @@ export default function Issues() {
         </p>
       )}
       {repo && !invalid && (
-        <section className="panel">
-          <div className="p-4 flex gap-3 items-center flex-wrap">
+        <section className="list">
+          <div className="py-3 flex gap-3 items-center flex-wrap">
             <select
               aria-label="Issue status"
               value={state}
@@ -124,6 +104,7 @@ export default function Issues() {
               Bugs only
             </label>
             <input
+              className="max-sm:w-full"
               placeholder="Search issues…"
               aria-label="Search issues"
               value={search}
@@ -136,8 +117,12 @@ export default function Issues() {
               key={issue.number}
               onClick={() => select(issue.number)}
             >
-              <CircleDot size={19} className="text-blue-600" />
-              <div className="grow">
+              {state === "open" ? (
+                <CircleDot size={17} className="text-open self-start mt-0.5" />
+              ) : (
+                <CircleCheck size={17} className="text-closed self-start mt-0.5" />
+              )}
+              <div className="grow min-w-0">
                 <strong>{issue.title}</strong>
                 <p>
                   #{issue.number} · {issue.author} ·{" "}
@@ -149,9 +134,9 @@ export default function Issues() {
                   </span>
                 ))}
               </div>
-              <MessageSquare size={15} />
-              {issue.comments}
-              <ChevronRight size={16} />
+              <span className="flex gap-1.5 items-center text-muted text-xs">
+                <MessageSquare size={14} /> {issue.comments}
+              </span>
             </button>
           ))}
           {!filtered?.length && (
@@ -161,6 +146,6 @@ export default function Issues() {
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }

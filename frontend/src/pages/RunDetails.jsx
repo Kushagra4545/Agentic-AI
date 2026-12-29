@@ -58,7 +58,7 @@ export default function RunDetails() {
   if (!run) return <p>{error || "Loading run…"}</p>;
   return (
     <div className="grid gap-5 min-w-0">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <Link to="/runs" className="secondary">
           <ArrowLeft />
           Agent runs
@@ -110,16 +110,16 @@ export default function RunDetails() {
         </section>
       )}
       {run.metrics && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-line py-4">
           {Object.entries({
             "Agent steps": run.steps,
             "Tool calls": run.total_tool_calls,
             "Test runs": run.test_runs,
             "Model tokens": run.metrics.total_tokens,
           }).map(([name, value]) => (
-            <section className="panel p-4" key={name}>
+            <section key={name}>
               <p>{name}</p>
-              <strong className="text-2xl">{value}</strong>
+              <strong className="text-lg tabular-nums">{value}</strong>
             </section>
           ))}
         </div>

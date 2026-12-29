@@ -2,8 +2,7 @@ export default function Settings({ session }) {
   return (
     <>
       <h1>Settings</h1>
-      <p>Configuration for this local workspace</p>
-      <section className="panel mt-7">
+      <section className="list mt-6">
         {Object.entries({
           "GitHub token": session.github ? "Configured" : "Public access only",
           "Groq API key": session.groq ? "Configured" : "Missing",
@@ -16,11 +15,15 @@ export default function Settings({ session }) {
           </div>
         ))}
       </section>
-      <p className="mt-5">
-        Edit GITHUB_TOKEN, GROQ_API_KEY, LLM_MODEL, LLM_API_URL or
-        ISSUEPILOT_PASSWORD in the root .env file and restart FastAPI to apply
-        changes.
-      </p>
+      <details className="border-t border-line pt-5">
+        <summary>How to change settings</summary>
+        <p className="mt-2">
+          Edit <code>GITHUB_TOKEN</code>, <code>GROQ_API_KEY</code>,{" "}
+          <code>LLM_MODEL</code>, <code>LLM_API_URL</code> or{" "}
+          <code>ISSUEPILOT_PASSWORD</code> in the root <code>.env</code> file
+          and restart FastAPI.
+        </p>
+      </details>
     </>
   );
 }
