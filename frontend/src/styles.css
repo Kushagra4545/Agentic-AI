@@ -1,0 +1,452 @@
+@import "tailwindcss";
+
+:root {
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --color-accent: #315de6;
+}
+@layer base {
+  body {
+    font-family: "Inter Variable", sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-slate-900);
+    background: #f7f9fc;
+  }
+
+  button,
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-size: 30px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 0.25rem;
+  }
+
+  h3 {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+
+  strong,
+  label,
+  summary {
+    font-weight: 600;
+  }
+
+  p {
+    color: var(--color-slate-500);
+    line-height: 1.625;
+  }
+
+  small {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--color-slate-500);
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    background: white;
+    border: 1px solid var(--color-slate-300);
+    border-radius: 0.5rem;
+    box-shadow: var(--surface-shadow);
+    padding-inline: 0.75rem;
+    height: 2.5rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  input:not([type="checkbox"]):focus,
+  select:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-blue-100);
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--color-accent);
+  }
+
+  pre {
+    background: var(--color-slate-900);
+    color: var(--color-slate-100);
+    font-size: 13px;
+    margin-top: 1rem;
+    padding: 1rem;
+    overflow: auto;
+    border-radius: 0.5rem;
+    max-height: 65vh;
+    line-height: 1.5rem;
+  }
+
+  [role="alert"] {
+    background: var(--color-rose-50);
+    color: var(--color-rose-800);
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .primary,
+  .secondary,
+  .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: background-color 150ms;
+  }
+
+  .primary,
+  .secondary {
+    padding-inline: 1rem;
+    height: 2.5rem;
+    box-shadow: var(--surface-shadow);
+  }
+
+  .primary {
+    background: var(--color-accent);
+    color: white;
+  }
+
+  .secondary {
+    background: white;
+    border: 1px solid var(--color-slate-200);
+  }
+
+  .icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--color-slate-500);
+  }
+
+  :is(.primary, .secondary, .icon) svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .tile,
+  .brand span {
+    display: grid;
+    place-items: center;
+    border-radius: 0.75rem;
+  }
+
+  .tile {
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .brand {
+    font-size: 23px;
+    letter-spacing: -1px;
+  }
+
+  .brand span {
+    width: 2.25rem;
+    height: 2.25rem;
+    background: var(--color-accent);
+    color: white;
+    border-radius: 10px;
+  }
+
+  .login {
+    min-height: 100dvh;
+    display: grid;
+    background: white;
+  }
+
+  .login > section:last-child {
+    min-height: 590px;
+  }
+
+  .login .tile {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 1rem;
+  }
+
+  .login summary {
+    color: var(--color-accent);
+    font-weight: 500;
+  }
+
+  .sky {
+    position: relative;
+    background: #172962;
+    overflow: hidden;
+    color: white;
+  }
+
+  .login .sky {
+    display: none;
+
+    padding: 6vh 5vw;
+  }
+
+  .login .flight {
+    left: 0;
+  }
+
+  .login form {
+    padding-block: 40px;
+  }
+
+  .sky .brand span {
+    background: white;
+    color: var(--color-accent);
+  }
+
+  .sky .brand {
+    font-size: 26px;
+  }
+
+  .sky h1 {
+    font-size: clamp(42px, 4.2vw, 76px);
+    letter-spacing: -0.055em;
+    line-height: 1.08;
+    margin: 9vh 0 20px;
+  }
+
+  .sky h1 span {
+    color: #8abaff;
+  }
+
+  .sky p {
+    color: #d5e1ff;
+    font-size: clamp(16px, 1.2vw, 21px);
+    max-width: 410px;
+  }
+
+  .flight {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 64%;
+    mask-image: linear-gradient(transparent, black 22%);
+  }
+
+  .shell {
+    min-height: 100dvh;
+    overflow-wrap: anywhere;
+  }
+
+  aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 242px;
+    max-width: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--color-slate-200);
+    z-index: 20;
+    visibility: hidden;
+  }
+
+  aside.shown {
+    visibility: visible;
+  }
+
+  aside .brand {
+    margin-left: 10px;
+  }
+
+  aside a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-slate-600);
+    font-weight: 500;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  aside a.active {
+    color: var(--color-accent);
+    background: var(--color-blue-50);
+    font-weight: 600;
+  }
+
+  header {
+    background: white;
+    padding-inline: 1rem;
+    min-height: 68px;
+    border-bottom: 1px solid var(--color-slate-200);
+    color: var(--color-slate-500);
+    font-size: 13px;
+  }
+
+  header strong {
+    color: var(--color-slate-900);
+  }
+
+  article {
+    max-width: 1140px;
+    margin-inline: auto;
+    padding: 1.75rem 1.25rem;
+  }
+
+  .welcome {
+    border-radius: 1rem;
+    padding: 1.75rem;
+  }
+
+  .welcome .flight {
+    width: min(50%, 420px);
+    height: 100%;
+    right: 0;
+    mask-image: linear-gradient(90deg, transparent, black 45%);
+  }
+
+  .welcome h2 {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .welcome p {
+    width: 55%;
+    font-size: 15px;
+  }
+
+  .panel {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-slate-200);
+    background: white;
+    box-shadow: var(--surface-shadow);
+    min-width: 0;
+  }
+
+  .row {
+    display: flex;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    align-items: center;
+  }
+
+  .row:not(:first-child) {
+    border-top: 1px solid var(--color-slate-100);
+  }
+  :is(a, button).row:hover {
+    background: color-mix(in srgb, var(--color-blue-50) 50%, transparent);
+  }
+
+  .row p {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    background: var(--color-blue-50);
+    color: var(--color-blue-700);
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-weight: 500;
+    text-transform: capitalize;
+  }
+
+  .tag.failed,
+  .tag.rejected {
+    color: var(--color-rose-700);
+    background: var(--color-rose-50);
+  }
+
+  .tag.ready_for_review,
+  .tag.pr_created,
+  .tag.approved {
+    color: var(--color-emerald-700);
+    background: var(--color-emerald-50);
+  }
+
+  @media (hover: hover) {
+    .primary:hover {
+      background: var(--color-blue-700);
+    }
+    .secondary:hover,
+    aside a:not(.active):hover {
+      background: var(--color-slate-50);
+    }
+    .icon:hover {
+      background: var(--color-slate-100);
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .login {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .login .sky {
+      display: block;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 242px minmax(0, 1fr);
+    }
+    aside {
+      position: sticky;
+      visibility: visible;
+    }
+    header {
+      padding-inline: 2.25rem;
+    }
+    article,
+    .welcome {
+      padding: 2.5rem;
+    }
+  }
+
+  @media (width < 48rem) {
+    .welcome .flight {
+      opacity: 0.45;
+    }
+
+    .welcome p {
+      width: 100%;
+      color: white;
+    }
+
+    .row {
+      padding: 14px;
+      gap: 8px;
+    }
+  }
+}
