@@ -71,14 +71,9 @@ def restore_checkpoint(state: AgentState, checkpoint: Checkpoint):
     if set(checkpoint.files) != state.editable_files:
         raise ValueError("Invalid checkpoint files")
 
-    state.invalidate_tests()
-
     for file_path, content in checkpoint.files.items():
-        write_file(
-            state.repo_path,
-            file_path,
-            content
-        )
+        if write_file(state.repo_path, file_path, content):
+            state.invalidate_tests()
 
     state.rollback_count += 1
 

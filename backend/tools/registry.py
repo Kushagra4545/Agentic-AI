@@ -1,6 +1,7 @@
 import json 
 
 from backend.tools.file_tools import (
+    MAX_READ_LINES,
     get_file_tree,
     search_code,
     read_file
@@ -68,7 +69,10 @@ TOOLS = [
 
     create_tool_schema(
         name= "read_file",
-        description="Read a specific range of lines from a file.",
+        description=(
+            "Read an inclusive range of numbered lines, starting at 1. "
+            f"Returns up to {MAX_READ_LINES} lines per call."
+        ),
         properties={
             "file_path": {
                 "type": "string",
@@ -90,7 +94,10 @@ REPAIR_TOOLS = TOOLS + [
 
     create_tool_schema(
         name = "replace_text",
-        description= "Replace a unique block of existing code.",
+        description=(
+            "Replace one exact block of code. Preserve indentation and omit line numbers. "
+            "Include enough surrounding lines in both snippets to identify a unique match."
+        ),
         properties= {
             "file_path": {
                 "type": "string"
@@ -203,12 +210,9 @@ def execute_tool(name: str, arguments: str, repo_path):
             if (
                 not isinstance(args["file_path"], str)
                 or type(start) is not int
-                or type(end) is not int 
-                or start < 1
-                or end < start
-                or end - start + 1 > 120
+                or type(end) is not int
             ):
-                raise ValueError("Invalid file path or line range")
+                raise ValueError("Provide a string file path and integer line numbers.")
 
             result = read_file(
                 repo_path,
@@ -298,7 +302,6 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             if state.edit_attempts >= 5:
                 raise ValueError("edit limit reached")
 
-            state.invalidate_tests()
             state.edit_attempts += 1
 
             if name == "replace_text":
@@ -311,12 +314,15 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
 
             else:
 
-                write_file(
+                changed = write_file(
                     state.repo_path,
                     args["file_path"],
                     args["content"]
                 )
+                if not changed:
+                    raise ValueError("No change. Provide different file content.")
 
+            state.invalidate_tests()
             return {
                 "success": True,
                 "message": "File updated. Run tests again."
@@ -337,7 +343,7 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
                     "success": False,
                     "reason": "duplicate_failed_attempt",
                     "previous_results": state.failed_attempts[fingerprint],
-                    "instruction": "Try a different solutions."
+                    "instruction": "Try a different solution."
                 }
 
             if state.test_runs >= 5:
@@ -346,31 +352,29 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             if not state.test_image:
                 raise ValueError("Test environment  is not prepared")
 
-            state.invalidate_tests()
-
             state.test_runs += 1
 
             result = run_tests(
                 state.repo_path,
-                image = state.test_image
+                image=state.test_image,
+                test_paths=state.test_paths
             )
 
             diff_after = get_verified_diff(state)
 
             if diff_before != diff_after:
+                state.invalidate_tests()
                 raise ValueError("Repository changed during testing")
 
             summary = summarize_test_result(result)
 
             state.latest_test_result = result
+            state.tested_diff = diff_after if result["status"] == "passed" else None
 
             if result["status"] in {"passed", "failed"}:
                 state.last_tested_checkpoint = create_checkpoint(state, diff_after)
 
-            if result["status"] == "passed":
-                state.tested_diff = diff_after
-
-            elif result["status"] == "failed":
+            if result["status"] == "failed":
                 state.failed_attempts[fingerprint] = summary
 
             return {
@@ -410,7 +414,8 @@ def execute_repair_tools(name: str, arguments: str, state: AgentState):
             if checkpoint is None:
                 raise ValueError("Checkpoint is not available !!")
 
-            get_verified_diff(state)
+            if get_verified_diff(state) == checkpoint.diff:
+                raise ValueError("Already at this checkpoint. Try a different edit.")
 
             restore_checkpoint(state, checkpoint)
 

@@ -1,9 +1,11 @@
+import re
 from pathlib import Path
 
 from backend.integrations.git_client import run_git_command
 from backend.tools.path_utils import resolve_repo_path
 
 MAX_FILE_BYTES = 256 * 1024
+MAX_READ_LINES = 120
 
 def list_files(repo_path: Path) -> list[str]:
 
@@ -70,15 +72,11 @@ def read_file(repo_path: Path, file_path: str, start_line: int = 1, end_line: in
 
     lines = _read_text(path).splitlines()
 
-    if end_line is None:
-        end_line = len(lines)
+    if start_line < 1 or (end_line is not None and end_line < start_line):
+        raise ValueError("Use 1-based line numbers with end_line >= start_line.")
 
-    if not lines:
-        return ""
-
-    if start_line < 1 or end_line < start_line:
-        raise ValueError("Invalid Line Range !!")
-
+    limit = start_line + MAX_READ_LINES - 1
+    end_line = limit if end_line is None else min(end_line, limit)
     selected_lines = lines[start_line - 1 : end_line]
 
     return "\n".join(
@@ -118,7 +116,7 @@ def search_code(repo_path: Path, query: str,max_results: int = 50) -> list[dict]
 
     return results
 
-def write_file(repo_path: Path, file_path: str, content: str) -> None:
+def write_file(repo_path: Path, file_path: str, content: str) -> bool:
 
     path = resolve_repo_path(repo_path, file_path)
 
@@ -127,40 +125,51 @@ def write_file(repo_path: Path, file_path: str, content: str) -> None:
     if len(data) > MAX_FILE_BYTES:
         raise ValueError("Content is too Large !!!")
 
+    if path.is_file() and path.stat().st_size == len(data) and path.read_bytes() == data:
+        return False
+
     path.parent.mkdir(
         parents = True,
         exist_ok= True
     )
 
     path.write_bytes(data)
+    return True
 
 def replace_text(repo_path: Path, file_path: str, old_text: str, new_text: str) -> None:
 
     if not old_text:
-        raise ValueError("Old text cannot be empty !!!")
+        raise ValueError("Provide a non-empty, unique block of code in old_text.")
 
     path = resolve_repo_path(repo_path, file_path)
 
     content = _read_text(path)
 
-    occurrences = content.count(old_text)
+    # Match literal code with either LF or CRLF, leaving surrounding lines untouched.
+    lines = old_text.replace("\r\n", "\n").split("\n")
+    pattern = re.compile(r"\r?\n".join(re.escape(line) for line in lines))
+    match = pattern.search(content)
 
-    if occurrences == 0:
-        raise ValueError("Target Code Not found !!")
+    if not match:
+        raise ValueError(
+            "Text not found. Read the file again and copy the exact indentation "
+            "without line numbers."
+        )
 
-    if occurrences > 1: 
-        raise ValueError("Target Code is ambigous !!!")
+    if pattern.search(content, match.start() + 1):
+        raise ValueError(
+            "Text matches multiple locations. Include surrounding lines, "
+            "such as the function definition, in both old_text and new_text."
+        )
 
-    updated_content = content.replace(
-        old_text,
-        new_text,
-        1
-    )
+    original = match.group()
+    newline_source = original if "\n" in original else content
+    newline = "\r\n" if "\r\n" in newline_source else "\n"
+    replacement = new_text.replace("\r\n", "\n").replace("\n", newline)
+    if replacement == original:
+        raise ValueError("No change. Provide different replacement code.")
 
-    write_file(
-        repo_path,
-        file_path,
-        updated_content
-    )
+    updated = content[:match.start()] + replacement + content[match.end():]
+    write_file(repo_path, file_path, updated)
 
 

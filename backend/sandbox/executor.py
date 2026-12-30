@@ -11,7 +11,8 @@ from backend.config import BASE_TEST_IMAGE
 def execute_tests(
     repo_path: Path,
     timeout: int = 120,
-    image: str = BASE_TEST_IMAGE
+    image: str = BASE_TEST_IMAGE,
+    test_paths: list[str] | None = None
 ) -> dict:
 
     repo_path = repo_path.resolve()
@@ -45,6 +46,9 @@ def execute_tests(
         "python", "-m", "pytest",
         "-v", "-p", "no:cacheprovider"
     ]
+
+    if test_paths:
+        command.extend(["--", *test_paths])
 
     start_time = time.monotonic()
 

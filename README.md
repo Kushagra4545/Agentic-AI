@@ -65,7 +65,7 @@ The [sandbox](backend/sandbox/executor.py) runs pytest with networking disabled,
 
 Local clones stay in `workspace/`. Run state and logs stay in `runs/`, with dashboard records in `runs/web/`. Both directories are Git-ignored and persist after sign-out.
 
-## List open issues from the CLI
+## Run the repair agent from the CLI
 
 To use only the CLI, install `requests` and `python-dotenv` in your virtual environment. The dashboard setup already includes both.
 
@@ -73,7 +73,11 @@ To use only the CLI, install `requests` and `python-dotenv` in your virtual envi
 .\.venv\Scripts\python.exe -m backend.main
 ```
 
-Enter the owner and repository name separately, for example `octocat` and `Hello-World`. The CLI prints the open issue count, numbers, and titles, then exits. Both interfaces fetch up to 10 pages of 100 results per query. Pull requests count toward this limit before filtering.
+Enter the owner and repository name separately. Press Enter at the issue prompt to exit, or enter an open issue number to run a repair. Repairs use the same Git, Docker image, and model settings as the dashboard. You can leave both web servers off.
+
+If the repair passes verification, inspect the diff and type `approve` or `reject`. Approval keeps the changes local. Enter `y` at the next prompt to commit and push the branch, then `y` again to create a pull request. Press Enter at either prompt to stop.
+
+Both interfaces fetch up to 10 pages of 100 results per query. Pull requests count toward this limit before filtering.
 
 ## Verify the installation
 

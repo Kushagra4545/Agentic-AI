@@ -39,6 +39,8 @@ from backend.tools.file_selector import select_editable_files
 
 from backend.sandbox.dependencies import prepare_test_image
 
+MAX_TOOL_CALLS = 24
+
 REPAIR_SYSTEM_PROMPT = """
 You are an autonomous software engineering agent.
 
@@ -221,11 +223,6 @@ def execute_agent_loop(
 
         tool_calls = response.get("tool_calls") or []
 
-        if state.total_tool_calls + len(tool_calls) > 24:
-
-            state.status = "tool_limit_reached"
-            break
-
         state.messages.append(response)
 
         if not tool_calls:
@@ -250,20 +247,33 @@ def execute_agent_loop(
 
         for tool_call in tool_calls:
 
-            state.total_tool_calls += 1
-
             function = tool_call["function"]
 
             name = function["name"]
             arguments = function["arguments"]
 
-            print(f"Executing: {name}")
+            # Ignore JSON whitespace and key order when comparing tool calls.
+            try:
+                key = name + ":" + json.dumps(json.loads(arguments), sort_keys=True)
+            except json.JSONDecodeError:
+                key = name + ":" + arguments
 
-            result = execute_repair_tools(
-                name,
-                arguments,
-                state
-            )
+            if key in state.failed_tool_calls:
+                result = {
+                    "success": False,
+                    "error": state.failed_tool_calls[key],
+                    "instruction": "This call already failed. Change the arguments or use another tool."
+                }
+            elif state.total_tool_calls >= MAX_TOOL_CALLS:
+                result = {"success": False, "error": "Tool limit reached."}
+            else:
+                print(f"Executing: {name}")
+                state.total_tool_calls += 1
+                result = execute_repair_tools(name, arguments, state)
+                if not result["success"]:
+                    state.failed_tool_calls[key] = (
+                        result.get("error") or result.get("reason", "Tool failed")
+                    )
 
             content = json.dumps(result)
 
@@ -280,11 +290,18 @@ def execute_agent_loop(
                 "content": content
             })
 
+        if state.total_tool_calls >= MAX_TOOL_CALLS:
+            state.status = "tool_limit_reached"
+            break
+
         save_state(state)
 
     else:
 
         state.status = "max_steps_reached"
+
+    if state.status != "ready_for_review" and is_ready_for_review(state):
+        state.status = "ready_for_review"
 
     save_state(state)
 
@@ -295,13 +312,15 @@ def run_repair_agent(
     issue_context: dict,
     repo_path: Path,
     editable_files: set[str] | None = None,
-    max_steps: int = 12
+    max_steps: int = 12,
+    test_paths: list[str] | None = None
 ):
 
     state = AgentState(
         issue_context=issue_context,
         repo_path=repo_path,
-        editable_files=set(editable_files or [])
+        editable_files=set(editable_files or []),
+        test_paths=test_paths
     )
 
     status = run_git_command(
@@ -339,7 +358,8 @@ def run_repair_agent(
 
     state.baseline_result = run_tests(
         repo_path,
-        image=state.test_image
+        image=state.test_image,
+        test_paths=state.test_paths
     )
 
     if state.baseline_result["status"] != "failed":

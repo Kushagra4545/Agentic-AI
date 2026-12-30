@@ -7,12 +7,14 @@ from backend.sandbox.executor import execute_tests
 
 def run_tests(
     repo_path: Path,
-    image: str = BASE_TEST_IMAGE
+    image: str = BASE_TEST_IMAGE,
+    test_paths: list[str] | None = None
 ) -> dict:
 
     result = execute_tests(
         repo_path,
-        image=image
+        image=image,
+        test_paths=test_paths
     )
 
     if result["timed_out"]:

@@ -2,6 +2,7 @@ import ast
 from pathlib import Path
 
 from backend.tools.file_tools import (
+    MAX_READ_LINES,
     list_files,
     read_file,
     _read_text
@@ -226,18 +227,13 @@ def get_function_source(
 
     symbol = matches[0]
 
-    end_line = min(
-        symbol["end_line"],
-        symbol["start_line"] + 119
-    )
-
     return {
         "function": symbol["qualified_name"],
         "source": read_file(
             repo_path,
             file_path,
             symbol["start_line"],
-            end_line
+            symbol["end_line"]
         ),
-        "truncated": end_line < symbol["end_line"]
+        "truncated": symbol["end_line"] - symbol["start_line"] + 1 > MAX_READ_LINES
     }

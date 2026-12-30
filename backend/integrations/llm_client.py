@@ -1,3 +1,6 @@
+from math import isfinite
+from time import perf_counter, sleep
+
 import requests
 
 from backend.config import (
@@ -6,7 +9,7 @@ from backend.config import (
     LLM_MODEL
 )
 
-from time import perf_counter
+MAX_RETRIES = 3
 
 def chat_completion(
     messages: list,
@@ -34,12 +37,27 @@ def chat_completion(
 
     start_time = perf_counter()
 
-    response = requests.post(
-        LLM_API_URL,
-        headers=headers,
-        json=payload,
-        timeout=60
-    )
+    for attempt in range(MAX_RETRIES + 1):
+        response = requests.post(
+            LLM_API_URL,
+            headers=headers,
+            json=payload,
+            timeout=60
+        )
+
+        if response.status_code != 429 or attempt == MAX_RETRIES:
+            break
+
+        try:
+            delay = float(response.headers.get("Retry-After", ""))
+        except ValueError:
+            delay = -1
+
+        if not isfinite(delay) or delay < 0:
+            delay = 10 * 2**attempt
+
+        print(f"Rate limited. Retry {attempt + 1}/{MAX_RETRIES} in {delay:g}s.")
+        sleep(delay)
 
     response.raise_for_status()
 

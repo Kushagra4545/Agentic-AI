@@ -36,14 +36,6 @@ def save_state(state: AgentState):
 
     temp_path = run_dir / "state.tmp"
 
-    current_commit = run_git_command(
-        ["rev-parse", "HEAD"],
-        cwd=state.repo_path
-    ).strip()
-
-    if current_commit != state.base_commit:
-        raise ValueError("Base commit has changed")
-
     working_diff = get_state_diff(state)
 
     data = asdict(state)
@@ -113,14 +105,6 @@ def load_state(run_id: str) -> AgentState:
             data[key] = Checkpoint(**data[key])
 
     state = AgentState(**data)
-
-    current_commit = run_git_command(
-        ["rev-parse", "HEAD"],
-        cwd=state.repo_path
-    ).strip()
-
-    if current_commit != state.base_commit:
-        raise ValueError("Repository base commit has changed")
 
     if get_state_diff(state) != payload["working_diff"]:
 

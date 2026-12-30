@@ -6,6 +6,10 @@ __pycache__/
 .vscode
 runs/
 workspace/
+evaluation/hidden_tests
+evaluation/results
+evaluation/dataset.json
+
 
 # Environment variables and local overrides
 .env

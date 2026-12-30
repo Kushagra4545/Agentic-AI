@@ -14,7 +14,7 @@ class AgentState:
 
     issue_context: dict
     repo_path: Path
-    editable_files: set[str]
+    editable_files: set[str] = field(default_factory=set)
 
     messages: list[dict] = field(default_factory=list)
 
@@ -34,6 +34,7 @@ class AgentState:
     failed_attempts: dict[str, str] = field(
             default_factory=dict
         )
+    failed_tool_calls: dict[str, str] = field(default_factory=dict)
     
     baseline_checkpoint: Checkpoint | None = None
 
@@ -76,15 +77,11 @@ class AgentState:
     pull_request_number: int | None = None
 
     test_image: str | None = None
+    test_paths: list[str] | None = None
 
     def invalidate_tests(self):
 
         self.latest_test_result = None
         self.tested_diff = None
-
-    def __init__(self, issue_context, repo_path):
-        self.issue_context = issue_context
-        self.repo_path = repo_path
-        self.messages = []
-        self.steps = 0
+        self.failed_tool_calls.clear()
 
