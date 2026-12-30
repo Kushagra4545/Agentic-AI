@@ -19,6 +19,7 @@ def is_editable_source(file_path: str) -> bool:
     protected_dirs = {
         "tests",
         "test",
+        "python_testcases",
         ".github",
         ".git",
         ".venv",

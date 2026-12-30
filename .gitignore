@@ -9,7 +9,7 @@ workspace/
 evaluation/hidden_tests
 evaluation/results
 evaluation/dataset.json
-
+evaluation/quixbugs.py
 
 # Environment variables and local overrides
 .env
