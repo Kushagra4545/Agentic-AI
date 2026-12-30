@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 from math import isfinite
 from time import perf_counter, sleep
 
@@ -10,6 +11,7 @@ from backend.config import (
 )
 
 MAX_RETRIES = 3
+groq_key_override = ContextVar("groq_key_override", default=None)
 
 def chat_completion(
     messages: list,
@@ -17,11 +19,12 @@ def chat_completion(
     metrics: dict | None = None
 ) -> dict:
 
-    if not GROQ_API_KEY:
+    api_key = groq_key_override.get() or GROQ_API_KEY
+    if not api_key:
         raise ValueError("GROQ_API_KEY is missing")
 
     headers = {
-        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json"
     }
 
