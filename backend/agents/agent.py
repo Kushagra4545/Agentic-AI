@@ -80,7 +80,7 @@ Do not assume the contents of files you have not read.
 Do not claim that code has been modified or tested.
 
 Provide a proposed fix based on the code you inspected.
-"""
+""" 
 
 def run_agent(issue_context, repo_path, max_steps = 8):
 
